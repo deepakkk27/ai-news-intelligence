@@ -1,0 +1,31 @@
+fastapi>=0.100.0
+uvicorn[standard]>=0.20.0
+openai>=1.30.0
+pydantic-settings>=2.0.0
+python-dotenv>=1.0.0
+Pillow>=10.0.0
+paddleocr
+msal>=1.28.0
+email-validator>=2.0.0
+easyocr>=1.7.1
+pytesseract>=0.3.10
+
+# --- OCR engines (fallback chain: PaddleOCR -> EasyOCR -> Tesseract) ---
+# PaddleOCR/paddlepaddle are OPTIONAL and commented out below because
+# paddlepaddle does not yet ship wheels for the newest Python versions
+# (e.g. 3.13/3.14 on Windows). The code automatically falls back to
+# EasyOCR, then Tesseract, if PaddleOCR isn't installed — nothing else
+# needs to change. Uncomment these two lines if you're on Python 3.10/3.11
+# and want PaddleOCR's higher accuracy on dense article screenshots:
+# paddlepaddle>=2.6.0
+
+
+# Tesseract also requires the system binary, e.g.:
+#   Ubuntu/Debian: sudo apt-get install tesseract-ocr
+#   macOS:         brew install tesseract
+#   Windows:       https://github.com/UB-Mannheim/tesseract/wiki
+#                  (after installing, add the install folder to PATH, or
+#                  set pytesseract.pytesseract.tesseract_cmd in ocr_processor.py)
+
+# Removed (no longer used — direct scraping is disallowed under the new workflow):
+#   feedparser, requests, beautifulsoup4, ddgs

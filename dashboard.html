@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>AI News Intelligence</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --green: #1a7a4a;
+      --green-dark: #145f39;
+      --green-light: #e8f5ee;
+      --green-mid: #c5e8d4;
+      --black: #0d0d0d;
+      --text: #1a1a1a;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --bg: #ffffff;
+      --surface: #f9fafb;
+      --p1-bg: #e8f5ee; --p1-text: #145f39;
+      --p2-bg: #e8f0fb; --p2-text: #1a4fa8;
+      --p3-bg: #f3f4f6; --p3-text: #4b5563;
+      --alert-bg: #fff3f3; --alert-text: #c0392b;
+      --alert-border: #f5c6c6;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', sans-serif;
+      font-size: 15px;
+      line-height: 1.6;
+    }
+
+    /* NAV */
+    nav {
+      background: #fff;
+      border-bottom: 1px solid var(--border);
+      padding: 0 40px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 68px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .nav-logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--black);
+      letter-spacing: -0.3px;
+    }
+
+    .nav-logo span { color: var(--green); }
+
+    .nav-right {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    #last-updated {
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    #fetch-btn {
+      background: var(--green);
+      color: #fff;
+      border: none;
+      border-radius: 50px;
+      padding: 10px 24px;
+      font-family: 'Inter', sans-serif;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      transition: background 0.2s;
+    }
+
+    #fetch-btn:hover { background: var(--green-dark); }
+    #fetch-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .spinner {
+      width: 14px; height: 14px;
+      border: 2px solid rgba(255,255,255,0.4);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      display: none;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* STATS */
+    #stats-bar {
+      display: none;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 18px 40px;
+      gap: 36px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .stat { display: flex; flex-direction: column; gap: 2px; }
+    .stat-num { font-size: 26px; font-weight: 700; color: var(--green); line-height: 1; }
+    .stat-label { font-size: 12px; color: var(--muted); font-weight: 500; }
+    .stat-total .stat-num { color: var(--black); }
+    .stat-alert .stat-num { color: #c0392b; }
+
+    /* FILTERS */
+    #filter-bar {
+      display: none;
+      padding: 14px 40px;
+      gap: 8px;
+      flex-wrap: wrap;
+      border-bottom: 1px solid var(--border);
+      align-items: center;
+      background: #fff;
+    }
+
+    .filter-label { font-size: 12px; font-weight: 600; color: var(--muted); margin-right: 4px; text-transform: uppercase; letter-spacing: 0.5px; }
+
+    .filter-btn {
+      background: #fff;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      border-radius: 50px;
+      padding: 6px 16px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s;
+      font-family: 'Inter', sans-serif;
+    }
+
+    .filter-btn:hover { border-color: var(--green); color: var(--green); }
+    .filter-btn.active { background: var(--green); border-color: var(--green); color: #fff; }
+
+    /* MAIN */
+    main { max-width: 860px; margin: 0 auto; padding: 36px 24px 80px; }
+
+    /* EMPTY */
+    #empty-state { text-align: center; padding: 100px 24px; }
+    .empty-icon { font-size: 52px; margin-bottom: 16px; }
+    #empty-state h2 { font-size: 22px; font-weight: 700; margin-bottom: 8px; color: var(--black); }
+    #empty-state p { color: var(--muted); font-size: 15px; max-width: 360px; margin: 0 auto; }
+
+    /* SKELETON */
+    #loading-state { display: none; padding: 20px 0; }
+    .skeleton-card { background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 24px; margin-bottom: 14px; }
+    .skel { background: linear-gradient(90deg, #f3f4f6 25%, #e5e7eb 50%, #f3f4f6 75%); background-size: 200% 100%; animation: shimmer 1.4s infinite; border-radius: 4px; }
+    @keyframes shimmer { to { background-position: -200% 0; } }
+    .skel-title { height: 20px; width: 65%; margin-bottom: 14px; }
+    .skel-line { height: 13px; width: 100%; margin-bottom: 8px; }
+    .skel-line.short { width: 50%; }
+    .skel-tags { height: 26px; width: 45%; margin-top: 16px; }
+
+    /* SECTION LABEL */
+    #news-feed { display: none; }
+
+    .section-label {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin: 32px 0 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .section-label::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+
+    .section-label:first-child { margin-top: 0; }
+
+    /* CARD */
+    .card {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 22px 24px;
+      margin-bottom: 12px;
+      transition: box-shadow 0.2s, border-color 0.2s;
+      position: relative;
+    }
+
+    .card:hover {
+      border-color: var(--green-mid);
+      box-shadow: 0 4px 16px rgba(26,122,74,0.08);
+    }
+
+    .card.alert-card {
+      border-color: var(--alert-border);
+      background: var(--alert-bg);
+    }
+
+    .card.alert-card:hover { border-color: #e88; }
+
+    .alert-badge {
+      position: absolute;
+      top: -1px; right: 20px;
+      background: #e53935;
+      color: #fff;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.8px;
+      padding: 3px 12px;
+      border-radius: 0 0 8px 8px;
+    }
+
+    .card-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+
+    .priority-badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 50px;
+      letter-spacing: 0.3px;
+    }
+
+    .p1 { background: var(--p1-bg); color: var(--p1-text); }
+    .p2 { background: var(--p2-bg); color: var(--p2-text); }
+    .p3 { background: var(--p3-bg); color: var(--p3-text); }
+
+    .category-tag {
+      font-size: 11px;
+      color: var(--muted);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 3px 10px;
+      border-radius: 50px;
+      font-weight: 500;
+    }
+
+    .source-tag {
+      margin-left: auto;
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    .card-headline {
+      font-size: 17px;
+      font-weight: 700;
+      line-height: 1.4;
+      margin-bottom: 10px;
+      color: var(--black);
+      letter-spacing: -0.2px;
+    }
+
+    .card-summary {
+      font-size: 14px;
+      color: #374151;
+      line-height: 1.7;
+      margin-bottom: 12px;
+    }
+
+    .card-impact {
+      font-size: 13px;
+      color: var(--green-dark);
+      background: var(--green-light);
+      border-left: 3px solid var(--green);
+      padding: 10px 14px;
+      border-radius: 0 8px 8px 0;
+      margin-bottom: 16px;
+      font-style: italic;
+    }
+
+    .card-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .keywords { display: flex; gap: 6px; flex-wrap: wrap; }
+
+    .keyword {
+      font-size: 11px;
+      color: var(--green);
+      background: var(--green-light);
+      padding: 3px 10px;
+      border-radius: 50px;
+      font-weight: 600;
+    }
+
+    .card-actions { display: flex; align-items: center; gap: 10px; }
+
+    .date-tag { font-size: 12px; color: var(--muted); }
+
+    .read-more {
+      font-size: 13px;
+      font-weight: 600;
+      color: #fff;
+      background: var(--green);
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 7px 16px;
+      border-radius: 50px;
+      transition: background 0.15s;
+      white-space: nowrap;
+    }
+
+    .read-more:hover { background: var(--green-dark); }
+
+    .share-btn {
+      background: #fff;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.15s;
+      flex-shrink: 0;
+    }
+
+    .share-btn:hover { border-color: var(--green); color: var(--green); background: var(--green-light); }
+    .share-btn svg { width: 15px; height: 15px; }
+
+    /* SHARE MODAL */
+    #share-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(13,13,13,0.45);
+      z-index: 200;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    #share-modal {
+      background: #fff;
+      border-radius: 14px;
+      max-width: 420px;
+      width: 100%;
+      padding: 24px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.25);
+    }
+
+    #share-modal h3 { font-size: 17px; margin-bottom: 4px; color: var(--black); }
+    #share-modal .share-headline { font-size: 13px; color: var(--muted); margin-bottom: 18px; line-height: 1.4; }
+
+    #share-emails {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-family: 'Inter', sans-serif;
+      font-size: 14px;
+      resize: vertical;
+      min-height: 70px;
+      margin-bottom: 6px;
+    }
+
+    #share-emails:focus { outline: none; border-color: var(--green); }
+
+    .share-hint { font-size: 12px; color: var(--muted); margin-bottom: 16px; }
+
+    .share-actions { display: flex; gap: 10px; justify-content: flex-end; }
+
+    .share-cancel-btn {
+      background: #fff;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      border-radius: 50px;
+      padding: 9px 18px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: 'Inter', sans-serif;
+    }
+
+    .share-send-btn {
+      background: var(--green);
+      border: none;
+      color: #fff;
+      border-radius: 50px;
+      padding: 9px 20px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: 'Inter', sans-serif;
+    }
+
+    .share-send-btn:hover { background: var(--green-dark); }
+    .share-send-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    #share-status { font-size: 13px; margin-top: 12px; display: none; }
+    #share-status.success { color: var(--green); }
+    #share-status.error { color: #c0392b; }
+
+    /* ERROR */
+    #error-msg {
+      display: none;
+      background: #fff3f3;
+      border: 1px solid #f5c6c6;
+      color: #c0392b;
+      border-radius: 10px;
+      padding: 14px 18px;
+      margin-bottom: 20px;
+      font-size: 14px;
+    }
+
+    @media (max-width: 640px) {
+      nav { padding: 0 16px; }
+      #stats-bar, #filter-bar { padding: 12px 16px; }
+      main { padding: 20px 16px 60px; }
+      .card { padding: 18px 16px; }
+      .card-headline { font-size: 15px; }
+      .source-tag { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-logo">AI<span>News</span> Intelligence</div>
+  <div class="nav-right">
+    <span id="last-updated"></span>
+    <button id="fetch-btn" onclick="fetchNews()">
+      <div class="spinner" id="spinner"></div>
+      <span id="btn-label">Fetch Latest News</span>
+    </button>
+  </div>
+</nav>
+
+<div id="stats-bar" style="display:none;flex-wrap:wrap;">
+  <div class="stat"><span class="stat-num" id="cnt-total">0</span><span class="stat-label">AI Articles</span></div>
+  <div style="width:1px;background:var(--border);height:36px;align-self:center;"></div>
+  <div class="stat"><span class="stat-num" id="cnt-p1">0</span><span class="stat-label">High Impact</span></div>
+  <div class="stat"><span class="stat-num" id="cnt-p2" style="color:#1a4fa8">0</span><span class="stat-label">Career & Learning</span></div>
+  <div class="stat"><span class="stat-num" id="cnt-p3" style="color:#4b5563">0</span><span class="stat-label">Ecosystem</span></div>
+  <div style="width:1px;background:var(--border);height:36px;align-self:center;"></div>
+  <div class="stat stat-alert"><span class="stat-num" id="cnt-alert">0</span><span class="stat-label">Alerts</span></div>
+</div>
+
+<div id="filter-bar" style="display:none;">
+  <span class="filter-label">Filter</span>
+  <button class="filter-btn active" onclick="setFilter('all',this)">All</button>
+  <button class="filter-btn" onclick="setFilter('alerts',this)">Alerts only</button>
+  <button class="filter-btn" onclick="setFilter('1',this)">High Impact</button>
+  <button class="filter-btn" onclick="setFilter('2',this)">Career & Learning</button>
+  <button class="filter-btn" onclick="setFilter('3',this)">Ecosystem</button>
+</div>
+
+<main>
+  <div id="error-msg"></div>
+
+  <div id="empty-state">
+    <div class="empty-icon">📡</div>
+    <h2>No news loaded yet</h2>
+    <p>Click <strong>Fetch Latest News</strong> to pull AI articles from Economic Times &amp; Times of India and analyze them with GPT.</p>
+  </div>
+
+  <div id="loading-state">
+    <div class="skeleton-card"><div class="skel skel-title"></div><div class="skel skel-line"></div><div class="skel skel-line"></div><div class="skel skel-line short"></div><div class="skel skel-tags"></div></div>
+    <div class="skeleton-card"><div class="skel skel-title"></div><div class="skel skel-line"></div><div class="skel skel-line short"></div><div class="skel skel-tags"></div></div>
+    <div class="skeleton-card"><div class="skel skel-title"></div><div class="skel skel-line"></div><div class="skel skel-line"></div><div class="skel skel-tags"></div></div>
+  </div>
+
+  <div id="news-feed"></div>
+</main>
+
+<div id="share-overlay">
+  <div id="share-modal">
+    <h3>Share this article</h3>
+    <div class="share-headline" id="share-modal-headline"></div>
+    <textarea id="share-emails" placeholder="Enter email addresses, separated by commas&#10;e.g. alice@company.com, bob@company.com"></textarea>
+    <div class="share-hint">Recipients will get the headline, a short summary, and a link to the full article.</div>
+    <div id="share-status"></div>
+    <div class="share-actions">
+      <button class="share-cancel-btn" onclick="closeShareModal()">Cancel</button>
+      <button class="share-send-btn" id="share-send-btn" onclick="sendShare()">Send</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const API = 'http://localhost:8000';
+  let allArticles = [];
+
+  async function fetchNews() {
+    const btn = document.getElementById('fetch-btn');
+    const spinner = document.getElementById('spinner');
+    const btnLabel = document.getElementById('btn-label');
+
+    btn.disabled = true;
+    spinner.style.display = 'block';
+    btnLabel.textContent = 'Analyzing…';
+
+    document.getElementById('empty-state').style.display = 'none';
+    document.getElementById('news-feed').style.display = 'none';
+    document.getElementById('loading-state').style.display = 'block';
+    document.getElementById('error-msg').style.display = 'none';
+
+    try {
+      const res = await fetch(`${API}/run`);
+      if (!res.ok) throw new Error(`Server returned ${res.status}`);
+      const data = await res.json();
+
+      allArticles = (data.results || []).sort((a, b) => (a.priority || 9) - (b.priority || 9));
+      renderStats(data);
+      renderFeed(allArticles);
+
+      const now = new Date();
+      document.getElementById('last-updated').textContent =
+        `Updated ${now.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'})}`;
+
+    } catch (err) {
+      document.getElementById('loading-state').style.display = 'none';
+      document.getElementById('empty-state').style.display = 'block';
+      const errEl = document.getElementById('error-msg');
+      errEl.style.display = 'block';
+      errEl.textContent = `Could not reach the agent: ${err.message}. Make sure uvicorn is running on port 8000.`;
+    } finally {
+      btn.disabled = false;
+      spinner.style.display = 'none';
+      btnLabel.textContent = 'Refresh News';
+    }
+  }
+
+  function renderStats(data) {
+    const a = data.results || [];
+    document.getElementById('cnt-total').textContent = data.ai_related_count || 0;
+    document.getElementById('cnt-p1').textContent = a.filter(x => x.priority == 1).length;
+    document.getElementById('cnt-p2').textContent = a.filter(x => x.priority == 2).length;
+    document.getElementById('cnt-p3').textContent = a.filter(x => x.priority == 3).length;
+    document.getElementById('cnt-alert').textContent = a.filter(x => x.generate_alert).length;
+    document.getElementById('stats-bar').style.display = 'flex';
+    document.getElementById('filter-bar').style.display = 'flex';
+  }
+
+  function setFilter(filter, el) {
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    el.classList.add('active');
+    let filtered = allArticles;
+    if (filter === 'alerts') filtered = allArticles.filter(a => a.generate_alert);
+    else if (filter !== 'all') filtered = allArticles.filter(a => String(a.priority) === filter);
+    renderFeed(filtered, filter !== 'all');
+  }
+
+  function renderFeed(articles, flat = false) {
+    document.getElementById('loading-state').style.display = 'none';
+    const feed = document.getElementById('news-feed');
+
+    if (!articles.length) {
+      feed.innerHTML = `<div style="text-align:center;padding:60px 0;color:var(--muted)">No articles match this filter.</div>`;
+      feed.style.display = 'block';
+      return;
+    }
+
+    const groups = { 1: [], 2: [], 3: [], other: [] };
+    articles.forEach(a => {
+      const p = String(a.priority);
+      (groups[p] || groups.other).push(a);
+    });
+
+    const labels = {
+      1: 'High Impact',
+      2: 'Career & Learning',
+      3: 'Ecosystem Updates'
+    };
+
+    let html = '';
+    for (const [p, items] of Object.entries(groups)) {
+      if (!items.length) continue;
+      if (!flat) html += `<div class="section-label">${labels[p] || 'Other'}</div>`;
+      items.forEach(a => { html += buildCard(a); });
+    }
+
+    feed.innerHTML = html;
+    feed.style.display = 'block';
+  }
+
+  function buildCard(a) {
+    const pc = `p${a.priority}`;
+    const pl = ['', 'Priority 1 — High Impact', 'Priority 2 — Career', 'Priority 3 — Ecosystem'][a.priority] || `P${a.priority}`;
+    const keywords = (a.keywords || []).slice(0, 5).map(k => `<span class="keyword">${esc(k)}</span>`).join('');
+    const dateStr = a.published_date
+      ? new Date(a.published_date).toLocaleDateString('en-IN', {day:'numeric', month:'short'})
+      : '';
+    // If newsletter was generated, link to our article page; otherwise fall back to source URL
+    const articleHref = a.article_id
+      ? `/article/${a.article_id}`
+      : (a.url || null);
+    const articleTarget = a.article_id ? '_self' : '_blank';
+    const readBtn = articleHref
+      ? `<a class="read-more" href="${articleHref}" target="${articleTarget}" rel="noopener">${a.article_id ? 'Read full article &rarr;' : 'Read original &rarr;'}</a>`
+      : '';
+
+    return `
+      <div class="card ${a.generate_alert ? 'alert-card' : ''}">
+        ${a.generate_alert ? '<div class="alert-badge">⚡ ALERT</div>' : ''}
+        <div class="card-meta">
+          <span class="priority-badge ${pc}">${esc(pl)}</span>
+          <span class="category-tag">${esc(a.category || 'Other')}</span>
+          ${a.source ? `<span class="source-tag">${esc(a.source)}</span>` : ''}
+        </div>
+        <div class="card-headline">${esc(a.headline || '')}</div>
+        <div class="card-summary">${esc(a.summary || '')}</div>
+        ${a.business_impact ? `<div class="card-impact">${esc(a.business_impact)}</div>` : ''}
+        <div class="card-footer">
+          <div class="keywords">${keywords}</div>
+          <div class="card-actions">
+            ${dateStr ? `<span class="date-tag">${dateStr}</span>` : ''}
+            <button class="share-btn" title="Share via email" onclick="openShareModal('${a.article_id || ''}')">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="18" cy="5" r="3"></circle>
+                <circle cx="6" cy="12" r="3"></circle>
+                <circle cx="18" cy="19" r="3"></circle>
+                <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line>
+                <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>
+              </svg>
+            </button>
+            ${readBtn}
+          </div>
+        </div>
+      </div>`;
+  }
+
+  function esc(s) {
+    return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  let currentShareArticleId = null;
+
+  function openShareModal(articleId) {
+    if (!articleId) {
+      alert('This article has no full newsletter yet — nothing to share.');
+      return;
+    }
+    currentShareArticleId = articleId;
+    const article = allArticles.find(a => a.article_id === articleId);
+    document.getElementById('share-modal-headline').textContent = article ? article.headline : '';
+    document.getElementById('share-emails').value = '';
+    const status = document.getElementById('share-status');
+    status.style.display = 'none';
+    status.className = '';
+    document.getElementById('share-overlay').style.display = 'flex';
+  }
+
+  function closeShareModal() {
+    document.getElementById('share-overlay').style.display = 'none';
+    currentShareArticleId = null;
+  }
+
+  async function sendShare() {
+    const raw = document.getElementById('share-emails').value.trim();
+    const status = document.getElementById('share-status');
+    const sendBtn = document.getElementById('share-send-btn');
+
+    if (!raw) {
+      status.textContent = 'Enter at least one email address.';
+      status.className = 'error';
+      status.style.display = 'block';
+      return;
+    }
+
+    const emails = raw.split(',').map(e => e.trim()).filter(Boolean);
+
+    sendBtn.disabled = true;
+    sendBtn.textContent = 'Sending…';
+    status.style.display = 'none';
+
+    try {
+      const res = await fetch(`${API}/share/${currentShareArticleId}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ emails })
+      });
+      const data = await res.json();
+
+      if (!res.ok) throw new Error(data.detail || `Server returned ${res.status}`);
+
+      status.className = data.failed_count > 0 ? 'error' : 'success';
+      status.textContent = data.failed_count > 0
+        ? `Sent to ${data.sent_count}, failed for: ${data.failed.map(f => f.email).join(', ')}`
+        : `Sent to ${data.sent_count} recipient(s).`;
+      status.style.display = 'block';
+
+      if (data.failed_count === 0) {
+        setTimeout(closeShareModal, 1400);
+      }
+    } catch (err) {
+      status.className = 'error';
+      status.textContent = `Could not send: ${err.message}`;
+      status.style.display = 'block';
+    } finally {
+      sendBtn.disabled = false;
+      sendBtn.textContent = 'Send';
+    }
+  }
+</script>
+</body>
+</html>
